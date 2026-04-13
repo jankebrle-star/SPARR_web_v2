@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Můj Profil — SPARR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;600;700&family=Barlow+Condensed:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<link rel="stylesheet" href="../css/sparr.css">
+<style>
+body { cursor: none; }
+.page-wrap { display:grid; grid-template-columns:280px 1fr; gap:28px; max-width:1200px; margin:0 auto; padding:100px 40px 80px; }
+.sidebar {}
+.sidebar-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:16px; }
+.sidebar-h { font-family:'Barlow Condensed',sans-serif; font-size:12px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--orange); margin-bottom:16px; }
+/* Avatar upload */
+.av-wrap { position:relative; display:inline-block; }
+.av-main { width:90px; height:90px; border-radius:50%; background:var(--grad); border:3px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Bebas Neue',sans-serif; font-size:28px; color:white; overflow:hidden; margin:0 auto 14px; }
+.av-main img { width:100%; height:100%; object-fit:cover; }
+.av-btn { position:absolute; bottom:10px; right:0; width:28px; height:28px; border-radius:50%; background:var(--grad); border:none; cursor:none; display:flex; align-items:center; justify-content:center; font-size:13px; }
+.pname { font-family:'Barlow Condensed',sans-serif; font-size:18px; font-weight:700; text-align:center; }
+.ploc  { font-size:12px; color:var(--muted); text-align:center; margin-top:3px; }
+.plvl  { font-family:'Barlow Condensed',sans-serif; font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; text-align:center; margin-top:8px; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.stat-mini { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:14px; }
+.sm { background:rgba(255,255,255,.04); border-radius:8px; padding:10px 6px; text-align:center; }
+.sm-n { font-family:'Bebas Neue',sans-serif; font-size:22px; color:var(--orange); }
+.sm-l { font-size:9px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
+/* Nav list */
+.nav-list { list-style:none; }
+.nav-list li { margin-bottom:4px; }
+.nav-list a { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; color:var(--muted); font-size:14px; font-weight:500; cursor:none; transition:all .3s; text-decoration:none; }
+.nav-list a:hover, .nav-list a.active { background:rgba(245,149,26,.08); color:var(--text); }
+/* Main */
+.main-content {}
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+.sec-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:28px; margin-bottom:20px; }
+.sec-h { font-family:'Barlow Condensed',sans-serif; font-size:12px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--orange); margin-bottom:20px; display:flex; align-items:center; gap:10px; }
+.sec-h::before { content:''; width:14px; height:1px; background:var(--orange); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+/* Request items */
+.req-item { display:flex; gap:12px; align-items:flex-start; padding:14px; background:rgba(255,255,255,.03); border-radius:10px; border:1px solid var(--border); margin-bottom:10px; }
+.req-body { flex:1; }
+.req-name { font-weight:600; font-size:14px; margin-bottom:4px; }
+.req-msg  { font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:8px; }
+.req-time { font-size:11px; color:var(--muted); }
+.req-acts { display:flex; gap:8px; margin-top:10px; }
+/* Follow grid */
+.follow-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+.follow-card { background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; transition:border-color .3s; }
+.follow-card:hover { border-color:rgba(245,149,26,.3); }
+.follow-card-name  { font-size:13px; font-weight:600; margin:10px 0 3px; }
+.follow-card-sport { font-size:11px; color:var(--muted); margin-bottom:10px; }
+/* Session table */
+.sess-tbl { width:100%; border-collapse:collapse; }
+.sess-tbl th { padding:10px 0; text-align:left; font-family:'Barlow Condensed',sans-serif; font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--border); }
+.sess-tbl td { padding:12px 0; font-size:13px; border-bottom:1px solid rgba(255,255,255,.04); }
+.sess-tbl tr:last-child td { border-bottom:none; }
+@media(max-width:900px) {
+  .page-wrap { grid-template-columns:1fr; padding:90px 16px 60px; }
+  .form-row  { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div id="sPageLoader" class="s-page-loader"><div class="logo">SPARR</div><div class="s-loader"></div></div>
+<div class="s-cursor" id="sCursor"></div>
+<div class="s-cursor-ring" id="sCursorRing"></div>
+<div class="s-toast-wrap" id="toastWrap"></div>
+
+<nav class="s-nav">
+  <a class="s-logo" href="../index.html">SPARR</a>
+  <div class="s-nav-links">
+    <a href="../index.html">Home</a>
+    <a href="profiles.html">Fighters</a>
+    <a href="messages.html">Zprávy</a>
+    <a href="my-profile.html" class="active">Můj Profil</a>
+  </div>
+  <div class="s-nav-right" id="navRight"></div>
+</nav>
+
+<div class="page-wrap">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-card" style="text-align:center;padding:28px 20px 20px">
+      <div class="av-wrap">
+        <div class="av-main" id="sideAv">?</div>
+        <button class="av-btn" onclick="document.getElementById('photoInput').click()" title="Změnit fotku">📷</button>
+        <input type="file" id="photoInput" accept="image/*" style="display:none">
+      </div>
+      <div class="pname" id="sideName">Načítám…</div>
+      <div class="ploc"  id="sideLoc">—</div>
+      <div class="plvl"  id="sideLvl">—</div>
+      <div class="stat-mini">
+        <div class="sm"><div class="sm-n" id="sPts">0</div><div class="sm-l">Body</div></div>
+        <div class="sm"><div class="sm-n" id="sSess">0</div><div class="sm-l">Sessions</div></div>
+        <div class="sm"><div class="sm-n" id="sFol">0</div><div class="sm-l">Followers</div></div>
+      </div>
+    </div>
+    <div class="sidebar-card">
+      <div class="sidebar-h">Navigace</div>
+      <ul class="nav-list">
+        <li><a class="active" onclick="showTab('edit',this)">✏️ Upravit profil</a></li>
+        <li><a onclick="showTab('requests',this)">🥊 Sparring žádosti <span id="reqBadge" style="display:none;background:var(--orange);color:white;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:auto"></span></a></li>
+        <li><a onclick="showTab('posts',this)">📋 Moje posty</a></li>
+        <li><a onclick="showTab('following',this)">👥 Sleduju</a></li>
+        <li><a href="messages.html">💬 Zprávy</a></li>
+        <li><a id="logoutBtn" style="color:var(--error)">🚪 Odhlásit</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-content">
+
+    <!-- EDIT TAB -->
+    <div class="tab-panel active" id="tab-edit">
+      <div class="sec-card">
+        <div class="sec-h">Základní informace</div>
+        <div class="form-group"><label class="form-label">Celé jméno</label><input type="text" class="form-input" id="eName" placeholder="Tvoje jméno"></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Město</label><input type="text" class="form-input" id="eCity" placeholder="Praha, Brno…"></div>
+          <div class="form-group"><label class="form-label">Hlavní sport</label><select class="form-input form-select" id="eSport"><option>Boxing</option><option>MMA</option><option>BJJ</option><option>Kickbox</option><option>Wrestling</option><option>Muay Thai</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Úroveň</label><select class="form-input form-select" id="eLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Pro</option><option>Champion</option></select></div>
+          <div class="form-group"><label class="form-label">Váha (kg)</label><input type="text" class="form-input" id="eWeight" placeholder="70 kg"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Bio</label><textarea class="form-input form-textarea" id="eBio" placeholder="Napiš o sobě pro ostatní bojovníky…" style="min-height:100px"></textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Instagram (volitelné)</label><input type="text" class="form-input" id="eInsta" placeholder="@tvujhandle"></div>
+          <div class="form-group"><label class="form-label">Vedlejší sporty (čárkou)</label><input type="text" class="form-input" id="eSecondary" placeholder="Kickbox, Wrestling"></div>
+        </div>
+        <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px">
+          <label style="display:flex;align-items:center;gap:8px;cursor:none;font-size:14px"><input type="checkbox" id="eOpenSpar" style="accent-color:var(--orange);width:16px;height:16px">Otevřen/a sparringu</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:none;font-size:14px"><input type="checkbox" id="eTeach" style="accent-color:var(--orange);width:16px;height:16px">Učím začátečníky</label>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn btn-fire" id="saveBtn">Uložit profil</button>
+          <a id="viewPubLink" href="#" class="btn btn-ghost">Zobrazit veřejný profil</a>
+        </div>
+      </div>
+      <div class="sec-card">
+        <div class="sec-h">Změna hesla</div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Nové heslo</label><input type="password" class="form-input" id="newPass" placeholder="Min. 6 znaků"></div>
+          <div class="form-group"><label class="form-label">Potvrdit heslo</label><input type="password" class="form-input" id="confPass" placeholder="Opakuj heslo"></div>
+        </div>
+        <button class="btn btn-ghost" id="changePassBtn">Aktualizovat heslo</button>
+      </div>
+    </div>
+
+    <!-- REQUESTS TAB -->
+    <div class="tab-panel" id="tab-requests">
+      <div class="sec-card">
+        <div class="sec-h">Příchozí žádosti o sparring</div>
+        <div id="reqList"><div style="color:var(--muted);text-align:center;padding:28px"><div class="s-loader" style="margin:0 auto 12px"></div>Načítám…</div></div>
+      </div>
+    </div>
+
+    <!-- POSTS TAB -->
+    <div class="tab-panel" id="tab-posts">
+      <div class="sec-card">
+        <div class="sec-h">Moje posty</div>
+        <button class="btn btn-fire btn-sm" id="newPostBtn" style="margin-bottom:18px">+ Nový post</button>
+        <div id="myPostsList"><div style="color:var(--muted);text-align:center;padding:28px"><div class="s-loader" style="margin:0 auto 12px"></div>Načítám…</div></div>
+      </div>
+    </div>
+
+    <!-- FOLLOWING TAB -->
+    <div class="tab-panel" id="tab-following">
+      <div class="sec-card">
+        <div class="sec-h">Bojovníci, které sleduji</div>
+        <div class="follow-grid" id="followingList"><div style="color:var(--muted);text-align:center;padding:28px;grid-column:1/-1"><div class="s-loader" style="margin:0 auto 12px"></div>Načítám…</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- New Post Modal -->
+<div class="s-modal-overlay" id="newPostModal" onclick="if(event.target===this)closeModal('newPostModal')">
+  <div class="s-modal">
+    <div class="s-modal-head"><div class="s-modal-title">Nový Post</div><button class="s-modal-close" onclick="closeModal('newPostModal')">✕</button></div>
+    <div class="s-modal-body">
+      <div class="form-group"><label class="form-label">Nadpis</label><input type="text" class="form-input" id="mPostTitle" placeholder="Co hledáš?"></div>
+      <div class="form-group"><label class="form-label">Sport</label><select class="form-input form-select" id="mPostSport"><option value="boxing">Boxing</option><option value="mma">MMA</option><option value="bjj">BJJ</option><option value="kickbox">Kickbox</option><option value="wrestling">Wrestling</option></select></div>
+      <div class="form-group"><label class="form-label">Typ</label><select class="form-input form-select" id="mPostType"><option>Sparring</option><option>Trénink</option><option>Začátečník</option></select></div>
+      <div class="form-group"><label class="form-label">Popis</label><textarea class="form-input form-textarea" id="mPostDesc" placeholder="Popiš co hledáš…"></textarea></div>
+      <button class="btn btn-fire btn-full" style="padding:14px" id="mPostBtn">Publikovat</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import {
+  auth, onAuthReady,
+  sparrLogout, sparrChangePassword,
+  getProfile, saveProfile, uploadProfilePhoto,
+  getSparringRequests, updateSparringStatus,
+  createPost, getWallPosts, deletePost,
+  toggleFollow,
+  initials, timeAgo
+} from '../js/sparr.js';
+
+emailjs.init("HAijP0Nkt2ktswUcA");
+
+// ── CURSOR ────────────────────────────────────────────────
+const cur=document.getElementById('sCursor'),ring=document.getElementById('sCursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.transform=`translate(${mx-6}px,${my-6}px)`;});
+(function a(){rx+=(mx-rx-18)*.12;ry+=(my-ry-18)*.12;ring.style.transform=`translate(${rx}px,${ry}px)`;requestAnimationFrame(a);})();
+
+// ── TOAST ─────────────────────────────────────────────────
+window.showToast = function(msg, type='info') {
+  const w=document.getElementById('toastWrap'), icons={success:'✅',error:'❌',info:'ℹ️',warning:'⚠️'};
+  const t=document.createElement('div'); t.className=`s-toast ${type}`;
+  t.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  w.appendChild(t); requestAnimationFrame(()=>t.classList.add('show'));
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),450);},4000);
+};
+
+window.openModal  = id => { const m=document.getElementById(id); if(m){m.classList.add('open');document.body.style.overflow='hidden';} };
+window.closeModal = id => { const m=document.getElementById(id); if(m){m.classList.remove('open');document.body.style.overflow='';} };
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.s-modal-overlay.open').forEach(m=>m.classList.remove('open'));});
+
+window.addEventListener('load',()=>{const pl=document.getElementById('sPageLoader');if(pl){pl.style.opacity='0';setTimeout(()=>pl.remove(),500);}});
+
+// ── AUTH ──────────────────────────────────────────────────
+let _user=null, _profile=null;
+
+onAuthReady(async (user, profile) => {
+  if (!user) { window.location.href='../index.html'; return; }
+  _user=user; _profile=profile;
+  fillSidebar(profile);
+  fillEditForm(profile);
+  const right=document.getElementById('navRight');
+  right.innerHTML=`<a href="messages.html" class="btn btn-outline btn-sm">💬 Zprávy</a><button class="btn btn-outline btn-sm" id="logoutNavBtn">Odhlásit</button>`;
+  document.getElementById('logoutNavBtn').addEventListener('click', sparrLogout);
+});
+
+document.getElementById('logoutBtn').addEventListener('click', sparrLogout);
+
+// ── SIDEBAR ───────────────────────────────────────────────
+function fillSidebar(p) {
+  if (!p) return;
+  const av=document.getElementById('sideAv');
+  if(p.photoURL){av.innerHTML=`<img src="${p.photoURL}" alt="">`;}else{av.textContent=initials(p.name);}
+  document.getElementById('sideName').textContent = p.name||'—';
+  document.getElementById('sideLoc').textContent  = `📍 ${p.city||'—'} · ${p.sport||'—'}`;
+  document.getElementById('sideLvl').textContent  = p.level||'Beginner';
+  document.getElementById('sPts').textContent  = (p.points||0).toLocaleString();
+  document.getElementById('sSess').textContent = p.sessions||0;
+  document.getElementById('sFol').textContent  = (p.followers||[]).length;
+  document.getElementById('viewPubLink').href  = `profile.html?uid=${p.uid}`;
+}
+
+// ── EDIT FORM ─────────────────────────────────────────────
+function fillEditForm(p) {
+  if (!p) return;
+  document.getElementById('eName').value      = p.name||'';
+  document.getElementById('eCity').value      = p.city||'';
+  document.getElementById('eBio').value       = p.bio||'';
+  document.getElementById('eWeight').value    = p.weight||'';
+  document.getElementById('eInsta').value     = p.instagram||'';
+  document.getElementById('eSecondary').value = (p.secondary||[]).join(', ');
+  document.getElementById('eOpenSpar').checked = p.openToSpar!==false;
+  document.getElementById('eTeach').checked   = p.teachBeginners||false;
+  setSelect('eSport', p.sport);
+  setSelect('eLevel', p.level);
+}
+function setSelect(id, val) {
+  const s=document.getElementById(id); if(!s||!val)return;
+  [...s.options].forEach(o=>{if(o.value===val||o.textContent===val)s.value=o.value;});
+}
+
+document.getElementById('saveBtn').addEventListener('click', async () => {
+  const btn=document.getElementById('saveBtn');
+  btn.disabled=true; btn.innerHTML='<span class="s-loader"></span>';
+  const data={
+    name:document.getElementById('eName').value.trim(),
+    city:document.getElementById('eCity').value.trim(),
+    sport:document.getElementById('eSport').value,
+    level:document.getElementById('eLevel').value,
+    bio:document.getElementById('eBio').value.trim(),
+    weight:document.getElementById('eWeight').value.trim(),
+    instagram:document.getElementById('eInsta').value.trim(),
+    secondary:document.getElementById('eSecondary').value.split(',').map(s=>s.trim()).filter(Boolean),
+    openToSpar:document.getElementById('eOpenSpar').checked,
+    teachBeginners:document.getElementById('eTeach').checked,
+    updatedAt:Date.now()
+  };
+  try {
+    await saveProfile(_user.uid, data);
+    _profile={..._profile,...data};
+    fillSidebar(_profile);
+    showToast('Profil uložen!','success');
+  } catch { showToast('Ukládání selhalo.','error'); }
+  btn.disabled=false; btn.textContent='Uložit profil';
+});
+
+// ── PHOTO ─────────────────────────────────────────────────
+document.getElementById('photoInput').addEventListener('change', async e => {
+  const file=e.target.files[0]; if(!file) return;
+  if(file.size>5*1024*1024){showToast('Max 5MB.','warning');return;}
+  showToast('Nahrávám fotku…','info');
+  try {
+    const url=await uploadProfilePhoto(_user.uid, file);
+    const av=document.getElementById('sideAv');
+    av.innerHTML=`<img src="${url}" alt="">`;
+    _profile.photoURL=url;
+    showToast('Fotka aktualizována!','success');
+  } catch { showToast('Nahrání selhalo. Zkontroluj Firebase Storage rules.','error'); }
+});
+
+// ── CHANGE PASSWORD ───────────────────────────────────────
+document.getElementById('changePassBtn').addEventListener('click', async () => {
+  const np=document.getElementById('newPass').value;
+  const cp=document.getElementById('confPass').value;
+  if(!np||np!==cp){showToast('Hesla se neshodují.','warning');return;}
+  if(np.length<6){showToast('Min. 6 znaků.','warning');return;}
+  try {
+    await sparrChangePassword(_user, np);
+    showToast('Heslo aktualizováno!','success');
+    document.getElementById('newPass').value='';
+    document.getElementById('confPass').value='';
+  } catch(e) {
+    showToast(e.code==='auth/requires-recent-login'?'Odhlásit a znovu přihlásit, poté zkusit znovu.':'Změna hesla selhala.','error');
+  }
+});
+
+// ── TABS ──────────────────────────────────────────────────
+window.showTab = (name, el) => {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-list a').forEach(a=>a.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(el) el.classList.add('active');
+  if(name==='requests') loadRequests();
+  if(name==='posts')    loadMyPosts();
+  if(name==='following') loadFollowing();
+};
+
+// ── SPARRING REQUESTS ─────────────────────────────────────
+async function loadRequests() {
+  if(!_user) return;
+  const list=document.getElementById('reqList');
+  list.innerHTML='<div style="color:var(--muted);text-align:center;padding:28px"><div class="s-loader" style="margin:0 auto 12px"></div></div>';
+  try {
+    const reqs=await getSparringRequests(_user.uid);
+    const pending=reqs.filter(r=>r.status==='pending');
+    if(pending.length>0){const b=document.getElementById('reqBadge');b.textContent=pending.length;b.style.display='inline';}
+    if(reqs.length===0){list.innerHTML='<div style="color:var(--muted);text-align:center;padding:28px">Žádné žádosti.</div>';return;}
+    list.innerHTML=reqs.map(r=>`
+      <div class="req-item">
+        <div class="s-avatar s-avatar-md">${initials(r.fromName)}</div>
+        <div class="req-body">
+          <div class="req-name">${r.fromName} <span class="tag ${r.status==='pending'?'':'tag-gray'}" style="font-size:10px">${r.status}</span></div>
+          <div class="req-msg">${r.message}</div>
+          <div class="req-time">${timeAgo(r.createdAt)}</div>
+          ${r.status==='pending'?`<div class="req-acts">
+            <button class="btn btn-fire btn-sm" onclick="acceptReq('${r.id}','${r.fromName}')">Přijmout</button>
+            <button class="btn btn-outline btn-sm" onclick="declineReq('${r.id}')">Odmítnout</button>
+            <a href="messages.html?uid=${r.fromUid}&name=${encodeURIComponent(r.fromName)}" class="btn btn-ghost btn-sm">Napsat</a>
+          </div>`:''}
+        </div>
+      </div>`).join('');
+  } catch { list.innerHTML='<div style="color:var(--muted);text-align:center;padding:28px">Nepodařilo se načíst.</div>'; }
+}
+window.acceptReq = async (id, name) => {
+  await updateSparringStatus(id,'accepted');
+  showToast(`Sparring s ${name} potvrzen! 🥊`,'success');
+  loadRequests();
+};
+window.declineReq = async id => {
+  await updateSparringStatus(id,'declined');
+  showToast('Žádost odmítnuta.','info');
+  loadRequests();
+};
+
+// ── MY POSTS ──────────────────────────────────────────────
+document.getElementById('newPostBtn').addEventListener('click', ()=>openModal('newPostModal'));
+document.getElementById('mPostBtn').addEventListener('click', async () => {
+  const title=document.getElementById('mPostTitle').value.trim();
+  const desc =document.getElementById('mPostDesc').value.trim();
+  if(!title||!desc){showToast('Vyplň nadpis a popis.','warning');return;}
+  const btn=document.getElementById('mPostBtn');
+  btn.disabled=true;btn.innerHTML='<span class="s-loader"></span>';
+  try {
+    await createPost(_user.uid, _profile?.name||'Fighter', {
+      title, sport:document.getElementById('mPostSport').value,
+      type:document.getElementById('mPostType').value,
+      text:desc, city:_profile?.city||''
+    });
+    closeModal('newPostModal');
+    showToast('Post publikován!','success');
+    loadMyPosts();
+  } catch { showToast('Publikování selhalo.','error'); }
+  btn.disabled=false;btn.textContent='Publikovat';
+});
+
+async function loadMyPosts() {
+  if(!_user) return;
+  const list=document.getElementById('myPostsList');
+  list.innerHTML='<div style="color:var(--muted);text-align:center;padding:28px"><div class="s-loader" style="margin:0 auto 12px"></div></div>';
+  try {
+    // get all posts and filter by uid client-side (avoids composite index)
+    const all=await getWallPosts();
+    const mine=all.filter(p=>p.uid===_user.uid);
+    if(mine.length===0){list.innerHTML='<div style="color:var(--muted);text-align:center;padding:28px">Nemáš žádné posty. Vytvoř první!</div>';return;}
+    list.innerHTML=mine.map(p=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid var(--border);margin-bottom:10px">
+        <div>
+          <div style="font-weight:600;font-size:14px;margin-bottom:4px">${p.title}</div>
+          <div style="font-size:12px;color:var(--muted)">${p.sport} · ${p.type} · ${timeAgo(p.createdAt)}</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <span class="tag">${p.replies||0} replies</span>
+          <button class="btn btn-danger btn-sm" onclick="delPost('${p.id}')">Smazat</button>
+        </div>
+      </div>`).join('');
+  } catch { list.innerHTML='<div style="color:var(--muted);text-align:center;padding:28px">Nepodařilo se načíst.</div>'; }
+}
+window.delPost = async id => {
+  if(!confirm('Smazat tento post?')) return;
+  try { await deletePost(id); showToast('Post smazán.','info'); loadMyPosts(); }
+  catch { showToast('Mazání selhalo.','error'); }
+};
+
+// ── FOLLOWING ─────────────────────────────────────────────
+async function loadFollowing() {
+  if(!_user||!_profile) return;
+  const list=document.getElementById('followingList');
+  const following=_profile.following||[];
+  if(following.length===0){
+    list.innerHTML='<div style="color:var(--muted);text-align:center;padding:28px;grid-column:1/-1">Nesleduješ žádné bojovníky.<br><a href="profiles.html" style="color:var(--orange);cursor:none">Prohlédnout profily →</a></div>';
+    return;
+  }
+  list.innerHTML='<div style="grid-column:1/-1;color:var(--muted);text-align:center;padding:28px"><div class="s-loader" style="margin:0 auto 12px"></div></div>';
+  try {
+    const profiles=await Promise.all(following.map(uid=>getProfile(uid)));
+    list.innerHTML=profiles.filter(Boolean).map(p=>`
+      <div class="follow-card">
+        <div class="s-avatar s-avatar-lg" style="margin:0 auto">${p.photoURL?`<img src="${p.photoURL}" alt="">`:initials(p.name)}</div>
+        <div class="follow-card-name">${p.name}</div>
+        <div class="follow-card-sport">${p.sport} · ${p.city}</div>
+        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+          <a href="profile.html?uid=${p.uid}" class="btn btn-ghost btn-sm">Profil</a>
+          <a href="messages.html?uid=${p.uid}&name=${encodeURIComponent(p.name)}" class="btn btn-outline btn-sm">Napsat</a>
+        </div>
+      </div>`).join('');
+  } catch { list.innerHTML='<div style="color:var(--muted);text-align:center;padding:28px;grid-column:1/-1">Nepodařilo se načíst.</div>'; }
+}
+</script>
+</body>
+</html>

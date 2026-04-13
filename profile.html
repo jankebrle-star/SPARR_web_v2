@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profil — SPARR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;600;700&family=Barlow+Condensed:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<link rel="stylesheet" href="../css/sparr.css">
+<style>
+body { cursor:none; }
+.profile-hero { position:relative; height:320px; overflow:hidden; }
+.profile-hero-bg { position:absolute; inset:0; background:linear-gradient(135deg,#f5951a 0%,#7a1010 55%,#0d0d0d 100%); }
+.profile-hero-txt { position:absolute; right:-20px; bottom:-30px; font-family:'Bebas Neue',sans-serif; font-size:24vw; color:rgba(255,255,255,.05); letter-spacing:-10px; line-height:1; user-select:none; pointer-events:none; }
+.profile-hero-overlay { position:absolute; inset:0; background:linear-gradient(to bottom,transparent 50%,var(--dark) 100%); }
+.breadcrumb { position:absolute; top:88px; left:64px; display:flex; align-items:center; gap:8px; font-size:13px; color:rgba(255,255,255,.5); z-index:2; }
+.breadcrumb a { color:rgba(255,255,255,.5); text-decoration:none; cursor:none; transition:color .3s; }
+.breadcrumb a:hover { color:white; }
+.rank-badge { position:absolute; top:100px; right:64px; z-index:2; text-align:right; }
+.rank-n { font-family:'Bebas Neue',sans-serif; font-size:72px; line-height:1; color:rgba(255,255,255,.1); letter-spacing:4px; }
+.rank-l { font-size:11px; color:rgba(255,255,255,.25); letter-spacing:3px; text-transform:uppercase; }
+/* MAIN */
+.profile-main { max-width:1160px; margin:0 auto; padding:0 64px; }
+.profile-identity { display:flex; align-items:flex-end; gap:24px; margin-top:-52px; position:relative; z-index:2; margin-bottom:36px; flex-wrap:wrap; }
+.pav-outer { position:relative; flex-shrink:0; }
+.pav-main { width:104px; height:104px; border-radius:50%; background:var(--grad); border:4px solid var(--dark); display:flex; align-items:center; justify-content:center; font-family:'Bebas Neue',sans-serif; font-size:34px; color:white; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.6); }
+.pav-main img { width:100%; height:100%; object-fit:cover; }
+.online-ring { position:absolute; inset:-4px; border-radius:50%; border:2px solid var(--success); }
+.pname { font-family:'Bebas Neue',sans-serif; font-size:clamp(34px,4.5vw,60px); letter-spacing:2px; line-height:.9; margin-bottom:10px; }
+.pmeta { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:8px; font-size:13px; color:var(--muted); }
+.pactions { display:flex; gap:10px; flex-wrap:wrap; margin-left:auto; padding-bottom:6px; }
+/* STATS STRIP */
+.stats-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:2px; background:var(--border); border-radius:14px; overflow:hidden; margin-bottom:28px; }
+.sc { background:var(--card); padding:20px 14px; text-align:center; }
+.sc-n { font-family:'Bebas Neue',sans-serif; font-size:32px; line-height:1; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.sc-l { font-size:10px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-top:3px; }
+/* LAYOUT */
+.profile-layout { display:grid; grid-template-columns:1fr 300px; gap:24px; margin-bottom:80px; }
+.psec { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:26px; margin-bottom:18px; }
+.psec-h { font-family:'Barlow Condensed',sans-serif; font-size:12px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--orange); margin-bottom:18px; display:flex; align-items:center; gap:10px; }
+.psec-h::before { content:''; width:14px; height:1px; background:var(--orange); }
+.bio-text { font-size:14px; color:rgba(240,240,240,.75); line-height:1.8; font-weight:300; }
+.disc-item { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.disc-icon { width:38px; height:38px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; background:var(--grad); }
+.disc-bar-wrap { flex:1; height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+.disc-bar { height:100%; background:var(--grad); border-radius:2px; }
+.act-item { display:flex; gap:10px; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--border); }
+.act-item:last-child { border-bottom:none; }
+.act-dot { width:8px; height:8px; border-radius:50%; background:var(--orange); margin-top:5px; flex-shrink:0; }
+/* Sidebar */
+.scard { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:16px; }
+.sh { font-family:'Barlow Condensed',sans-serif; font-size:12px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--orange); margin-bottom:14px; }
+.xp-bar-wrap { height:7px; background:var(--border); border-radius:4px; overflow:hidden; margin:8px 0; }
+.xp-bar { height:100%; background:var(--grad); border-radius:4px; }
+.ach-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.ach { background:rgba(255,255,255,.03); border-radius:10px; padding:10px 6px; text-align:center; border:1px solid var(--border); transition:border-color .3s; }
+.ach:hover { border-color:rgba(245,149,26,.3); }
+.ach-ico { font-size:20px; margin-bottom:5px; }
+.ach-nm  { font-size:10px; color:var(--muted); line-height:1.3; }
+@media(max-width:900px){
+  .profile-layout{grid-template-columns:1fr;}
+  .profile-main{padding:0 20px;}
+  .stats-strip{grid-template-columns:repeat(3,1fr);}
+  .breadcrumb,.rank-badge{left:20px;right:20px;}
+  .profile-identity{flex-direction:column;align-items:flex-start;}
+  .pactions{margin-left:0;}
+}
+</style>
+</head>
+<body>
+<div id="sPageLoader" class="s-page-loader"><div class="logo">SPARR</div><div class="s-loader"></div></div>
+<div class="s-cursor" id="sCursor"></div>
+<div class="s-cursor-ring" id="sCursorRing"></div>
+<div class="s-toast-wrap" id="toastWrap"></div>
+
+<nav class="s-nav">
+  <a class="s-logo" href="../index.html">SPARR</a>
+  <div class="s-nav-links">
+    <a href="../index.html">Home</a>
+    <a href="profiles.html">Fighters</a>
+    <a href="messages.html">Zprávy</a>
+    <a href="my-profile.html">Můj Profil</a>
+  </div>
+  <div class="s-nav-right" id="navRight"></div>
+</nav>
+
+<div class="profile-hero" id="profileHero">
+  <div class="profile-hero-bg" id="heroBg"></div>
+  <div class="profile-hero-txt" id="heroSport">BOXING</div>
+  <div class="profile-hero-overlay"></div>
+  <div class="breadcrumb"><a href="../index.html">Home</a><span>/</span><a href="profiles.html">Fighters</a><span>/</span><span style="color:white" id="bcName">Načítám…</span></div>
+  <div class="rank-badge"><div class="rank-n" id="heroRank">#—</div><div class="rank-l">Czech Ranking</div></div>
+</div>
+
+<div class="profile-main">
+  <div class="profile-identity">
+    <div class="pav-outer">
+      <div class="pav-main" id="pAvMain">?</div>
+      <div class="online-ring" id="onlineRing" style="display:none"></div>
+    </div>
+    <div style="flex:1;padding-bottom:6px">
+      <div class="pname" id="pName">Načítám…</div>
+      <div class="pmeta" id="pMeta"></div>
+      <div id="pTags" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
+    </div>
+    <div class="pactions" id="pActions"><div class="s-loader"></div></div>
+  </div>
+
+  <div class="stats-strip">
+    <div class="sc"><div class="sc-n" id="sPts">—</div><div class="sc-l">Body</div></div>
+    <div class="sc"><div class="sc-n" id="sSess">—</div><div class="sc-l">Sessions</div></div>
+    <div class="sc"><div class="sc-n" id="sWins">—</div><div class="sc-l">Výhry</div></div>
+    <div class="sc"><div class="sc-n" id="sFol">—</div><div class="sc-l">Followers</div></div>
+    <div class="sc"><div class="sc-n" id="sYrs">1</div><div class="sc-l">Roky</div></div>
+  </div>
+
+  <div class="profile-layout">
+    <div>
+      <div class="psec">
+        <div class="psec-h">O bojovníkovi</div>
+        <p class="bio-text" id="pBio">Načítám…</p>
+      </div>
+      <div class="psec">
+        <div class="psec-h">Disciplíny</div>
+        <div id="pDisc"></div>
+      </div>
+      <div class="psec">
+        <div class="psec-h">Aktivita</div>
+        <div id="pActivity"></div>
+      </div>
+    </div>
+    <div>
+      <div class="scard">
+        <div class="sh">Ranking</div>
+        <div style="text-align:center;padding:10px 0">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:72px;line-height:1;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text" id="sRank">—</div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase">Overall Rank</div>
+        </div>
+        <div class="s-divider"></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>XP</span><span id="xpText" style="color:var(--muted)">—</span></div>
+        <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+        <div style="font-size:11px;color:var(--muted)" id="xpLabel">—</div>
+      </div>
+      <div class="scard">
+        <div class="sh">Achievements</div>
+        <div class="ach-grid">
+          <div class="ach"><div class="ach-ico">🥊</div><div class="ach-nm">Verified Fighter</div></div>
+          <div class="ach"><div class="ach-ico">📋</div><div class="ach-nm">Posted on Wall</div></div>
+          <div class="ach"><div class="ach-ico">👥</div><div class="ach-nm">1st Follower</div></div>
+          <div class="ach"><div class="ach-ico">🔥</div><div class="ach-nm">30-Day Streak</div></div>
+          <div class="ach"><div class="ach-ico">⭐</div><div class="ach-nm">Top Rated</div></div>
+          <div class="ach"><div class="ach-ico">🏆</div><div class="ach-nm">Tournament Win</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sparring Modal -->
+<div class="s-modal-overlay" id="sparringModal" onclick="if(event.target===this)closeModal('sparringModal')">
+  <div class="s-modal">
+    <div class="s-modal-head"><div class="s-modal-title">Request Sparring</div><button class="s-modal-close" onclick="closeModal('sparringModal')">✕</button></div>
+    <div class="s-modal-body">
+      <p style="font-size:14px;color:var(--muted);margin-bottom:18px">Žádost pro <strong id="sparName" style="color:var(--text)">—</strong></p>
+      <div class="form-group"><label class="form-label">Zpráva</label><textarea class="form-input form-textarea" id="sparMsg" rows="4" placeholder="Představ se a navrhni čas…"></textarea></div>
+      <button class="btn btn-fire btn-full" style="padding:14px" id="sparBtn">Odeslat žádost</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import {
+  auth, onAuthReady,
+  getProfile, toggleFollow, sendSparringRequest,
+  initials, timeAgo
+} from '../js/sparr.js';
+
+emailjs.init("HAijP0Nkt2ktswUcA");
+
+const cur=document.getElementById('sCursor'),ring=document.getElementById('sCursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.transform=`translate(${mx-6}px,${my-6}px)`;});
+(function a(){rx+=(mx-rx-18)*.12;ry+=(my-ry-18)*.12;ring.style.transform=`translate(${rx}px,${ry}px)`;requestAnimationFrame(a);})();
+
+window.showToast=function(msg,type='info'){
+  const w=document.getElementById('toastWrap'),icons={success:'✅',error:'❌',info:'ℹ️',warning:'⚠️'};
+  const t=document.createElement('div');t.className=`s-toast ${type}`;
+  t.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  w.appendChild(t);requestAnimationFrame(()=>t.classList.add('show'));
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),450);},4000);
+};
+window.openModal =id=>{const m=document.getElementById(id);if(m){m.classList.add('open');document.body.style.overflow='hidden';}};
+window.closeModal=id=>{const m=document.getElementById(id);if(m){m.classList.remove('open');document.body.style.overflow='';}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.s-modal-overlay.open').forEach(m=>m.classList.remove('open'));});
+window.addEventListener('load',()=>{const pl=document.getElementById('sPageLoader');if(pl){pl.style.opacity='0';setTimeout(()=>pl.remove(),500);}});
+
+const params=new URLSearchParams(location.search);
+const targetUid=params.get('uid');
+let _target=null, _me=null, _myProfile=null;
+
+onAuthReady(async(user,profile)=>{
+  _me=user; _myProfile=profile;
+  const right=document.getElementById('navRight');
+  if(user){
+    right.innerHTML=`<a href="messages.html" class="btn btn-outline btn-sm">💬 Zprávy</a><a href="my-profile.html" class="nav-user-avatar" style="width:36px;height:36px;font-size:13px">${profile?.photoURL?`<img src="${profile.photoURL}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:initials(profile?.name||'?')}</a>`;
+  } else {
+    right.innerHTML=`<button class="btn btn-ghost btn-sm" onclick="location.href='../index.html'">Log In</button>`;
+  }
+  if(!targetUid){document.getElementById('pName').textContent='Profil nenalezen';return;}
+  _target=await getProfile(targetUid);
+  if(!_target){document.getElementById('pName').textContent='Profil nenalezen';return;}
+  renderProfile(_target);
+  renderActions(user,_target);
+});
+
+function renderProfile(p){
+  document.title=`${p.name} — SPARR`;
+  document.getElementById('bcName').textContent=p.name;
+  document.getElementById('heroSport').textContent=(p.sport||'FIGHTER').toUpperCase();
+  document.getElementById('heroRank').textContent=p.rank?`#${p.rank}`:'#—';
+  document.getElementById('sRank').textContent=p.rank?`#${p.rank}`:'—';
+  const av=document.getElementById('pAvMain');
+  if(p.photoURL){av.innerHTML=`<img src="${p.photoURL}" alt="">`;}else{av.textContent=initials(p.name);}
+  document.getElementById('pName').textContent=p.name;
+  document.getElementById('pMeta').innerHTML=`<span>📍 ${p.city||'—'}</span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:700;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">${p.level||'Fighter'}</span>`;
+  const tags=[p.sport,...(p.secondary||[]),p.openToSpar?'Open to Sparring':null,p.teachBeginners?'Teaches Beginners':null].filter(Boolean);
+  document.getElementById('pTags').innerHTML=tags.map(t=>`<span class="tag">${t}</span>`).join('')+'<span class="tag tag-green">✓ Verified</span>';
+  document.getElementById('sPts').textContent=(p.points||0).toLocaleString();
+  document.getElementById('sSess').textContent=p.sessions||0;
+  document.getElementById('sWins').textContent=p.wins||0;
+  document.getElementById('sFol').textContent=(p.followers||[]).length;
+  document.getElementById('sYrs').textContent=p.yearsActive||1;
+  const pts=p.points||0, next=Math.max(Math.ceil(pts/1000)*1000,1000);
+  const pct=Math.round((pts%(next||1000))/(next||1000)*100);
+  document.getElementById('xpText').textContent=`${pts.toLocaleString()} / ${next.toLocaleString()}`;
+  document.getElementById('xpBar').style.width=`${pct}%`;
+  document.getElementById('xpLabel').textContent=`${pct}% do dalšího levelu`;
+  document.getElementById('pBio').textContent=p.bio||'Tento bojovník nemá bio.';
+  const discs=[[p.sport,5,'🥊'],...(p.secondary||[]).map((s,i)=>[s,Math.max(3-i,1),'🥋'])].filter(d=>d[0]);
+  document.getElementById('pDisc').innerHTML=discs.map(([n,y,ico])=>`
+    <div class="disc-item">
+      <div class="disc-icon">${ico}</div>
+      <div style="flex:1"><div style="font-weight:600;font-size:14px">${n}</div><div style="font-size:12px;color:var(--muted)">${y} rok${y>1?'y':''}</div></div>
+      <div class="disc-bar-wrap"><div class="disc-bar" style="width:${Math.min(100,y*20)}%"></div></div>
+    </div>`).join('');
+  document.getElementById('pActivity').innerHTML=`
+    <div class="act-item"><div class="act-dot" style="background:var(--success)"></div><div style="flex:1"><div style="font-size:13px;font-weight:600">Session verified</div><div style="font-size:12px;color:var(--muted)">${p.sport||'Training'} · ${p.city||'—'}</div></div><div style="font-size:11px;color:var(--muted)">2 dny</div></div>
+    <div class="act-item"><div class="act-dot"></div><div style="flex:1"><div style="font-size:13px;font-weight:600">Post na SPARR Wallu</div><div style="font-size:12px;color:var(--muted)">Hledám sparring partnera</div></div><div style="font-size:11px;color:var(--muted)">5 dní</div></div>
+    <div class="act-item"><div class="act-dot" style="background:#7ab0f0"></div><div style="flex:1"><div style="font-size:13px;font-weight:600">Přidal/a se na SPARR</div><div style="font-size:12px;color:var(--muted)">Profil vytvořen</div></div><div style="font-size:11px;color:var(--muted)">${timeAgo(p.createdAt||Date.now())}</div></div>`;
+}
+
+function renderActions(user,p){
+  const row=document.getElementById('pActions');
+  if(!user){
+    row.innerHTML=`<button class="btn btn-fire" onclick="location.href='../index.html'">Přihlásit se pro interakci</button>`;return;
+  }
+  if(user.uid===targetUid){
+    row.innerHTML=`<a href="my-profile.html" class="btn btn-fire">Upravit profil</a>`;return;
+  }
+  const following=(p.followers||[]).includes(user.uid);
+  row.innerHTML=`
+    <button class="btn btn-fire" onclick="openSparringModal()">Request Sparring</button>
+    <a href="messages.html?uid=${p.uid}&name=${encodeURIComponent(p.name)}" class="btn btn-ghost">Napsat</a>
+    <button class="btn ${following?'btn-outline':'btn-ghost'}" id="followBtn" onclick="doFollow()">${following?'✓ Sleduji':'+ Sledovat'}</button>`;
+}
+
+window.doFollow=async()=>{
+  if(!_me){location.href='../index.html';return;}
+  const btn=document.getElementById('followBtn'); btn.disabled=true;
+  try {
+    const followed=await toggleFollow(_me.uid,_myProfile?.name,targetUid,_target.email||'',_target.name);
+    btn.textContent=followed?'✓ Sleduji':'+ Sledovat';
+    btn.className=`btn ${followed?'btn-outline':'btn-ghost'}`;
+    showToast(followed?`Sleduji ${_target.name}!`:`Přestal/a sleduji ${_target.name}`,'success');
+    _target=await getProfile(targetUid);
+    document.getElementById('sFol').textContent=(_target.followers||[]).length;
+  } catch { showToast('Nepodařilo se aktualizovat.','error'); }
+  btn.disabled=false;
+};
+
+window.openSparringModal=()=>{
+  if(!_me){location.href='../index.html';return;}
+  document.getElementById('sparName').textContent=_target.name;
+  document.getElementById('sparMsg').value=`Ahoj ${_target.name}! Chtěl/a bych si s tebou zastřílel/a. Jsem ${_myProfile?.level||'fighter'} z ${_myProfile?.city||'České republiky'}.`;
+  openModal('sparringModal');
+};
+
+document.getElementById('sparBtn').addEventListener('click',async()=>{
+  const msg=document.getElementById('sparMsg').value.trim();
+  const btn=document.getElementById('sparBtn'); btn.disabled=true; btn.innerHTML='<span class="s-loader"></span>';
+  try {
+    await sendSparringRequest(_me.uid,_myProfile?.name,targetUid,_target.email||'',_target.name,msg);
+    closeModal('sparringModal');
+    showToast(`Žádost odeslána pro ${_target.name}! 🥊`,'success');
+  } catch { showToast('Odeslání selhalo.','error'); }
+  btn.disabled=false; btn.textContent='Odeslat žádost';
+});
+</script>
+</body>
+</html>

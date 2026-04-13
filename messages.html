@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zprávy — SPARR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;600;700&family=Barlow+Condensed:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<link rel="stylesheet" href="../css/sparr.css">
+<style>
+body { cursor:none; overflow:hidden; }
+.chat-layout { display:grid; grid-template-columns:300px 1fr; height:100vh; padding-top:72px; }
+/* LIST */
+.chat-list { background:var(--dark2); border-right:1px solid var(--border); display:flex; flex-direction:column; }
+.chat-list-head { padding:18px 18px 14px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.chat-list-title { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:2px; margin-bottom:10px; }
+.chat-search-row { background:var(--dark); border:1px solid var(--border); border-radius:8px; padding:8px 12px; display:flex; align-items:center; gap:8px; }
+.chat-search-row input { background:transparent; border:none; outline:none; font-family:'Barlow',sans-serif; font-size:14px; color:var(--text); flex:1; cursor:none; }
+.chat-search-row input::placeholder { color:var(--muted); }
+.chat-list-items { flex:1; overflow-y:auto; }
+.chat-empty { padding:40px 18px; text-align:center; color:var(--muted); font-size:13px; }
+.chat-item { display:flex; align-items:center; gap:10px; padding:12px 16px; cursor:none; transition:background .2s; border-bottom:1px solid rgba(255,255,255,.04); position:relative; }
+.chat-item:hover { background:rgba(255,255,255,.03); }
+.chat-item.active { background:rgba(245,149,26,.07); }
+.ci-info { flex:1; min-width:0; }
+.ci-name { font-weight:600; font-size:13px; display:flex; justify-content:space-between; }
+.ci-prev { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+.ci-time { font-size:10px; color:var(--muted); }
+.ci-unread { position:absolute; right:14px; top:50%; transform:translateY(-50%); width:8px; height:8px; border-radius:50%; background:var(--orange); }
+/* AREA */
+.chat-area { display:flex; flex-direction:column; background:var(--dark); }
+.chat-area-empty { flex:1; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; color:var(--muted); }
+.chat-area-empty .ico { font-size:56px; opacity:.3; }
+.chat-head { padding:14px 20px; border-bottom:1px solid var(--border); background:var(--dark2); flex-shrink:0; display:flex; align-items:center; gap:12px; }
+.chat-head-info { flex:1; }
+.chat-head-name { font-weight:600; font-size:15px; }
+.chat-head-status { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:5px; margin-top:2px; }
+.chat-msgs { flex:1; overflow-y:auto; padding:16px 20px; display:flex; flex-direction:column; gap:10px; }
+.msg { display:flex; gap:8px; max-width:70%; }
+.msg.mine { align-self:flex-end; flex-direction:row-reverse; }
+.msg-bubble { padding:9px 13px; border-radius:12px; font-size:14px; line-height:1.5; word-break:break-word; }
+.msg.theirs .msg-bubble { background:var(--card); border:1px solid var(--border); border-bottom-left-radius:2px; }
+.msg.mine   .msg-bubble { background:var(--grad); color:white; border-bottom-right-radius:2px; }
+.msg-time { font-size:10px; color:var(--muted); margin-top:3px; }
+.msg.mine  .msg-time { text-align:right; }
+.date-sep { text-align:center; font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin:6px 0; }
+.chat-input { padding:12px 20px; border-top:1px solid var(--border); background:var(--dark2); flex-shrink:0; }
+.chat-input-row { display:flex; gap:8px; align-items:flex-end; background:var(--dark); border:1px solid var(--border); border-radius:12px; padding:8px 8px 8px 14px; transition:border-color .3s; }
+.chat-input-row:focus-within { border-color:rgba(245,149,26,.4); }
+.chat-input-row textarea { flex:1; background:transparent; border:none; outline:none; font-family:'Barlow',sans-serif; font-size:14px; color:var(--text); resize:none; min-height:22px; max-height:100px; line-height:1.5; cursor:none; }
+.chat-input-row textarea::placeholder { color:var(--muted); }
+.send-btn { width:38px; height:38px; border-radius:8px; background:var(--grad); border:none; cursor:none; font-size:16px; transition:opacity .2s; flex-shrink:0; }
+.send-btn:disabled { opacity:.4; }
+.new-chat-btn { margin:10px 14px 0; }
+@media(max-width:700px){
+  .chat-layout { grid-template-columns:1fr; }
+  body { overflow:auto; }
+}
+</style>
+</head>
+<body>
+<div id="sPageLoader" class="s-page-loader"><div class="logo">SPARR</div><div class="s-loader"></div></div>
+<div class="s-cursor" id="sCursor"></div>
+<div class="s-cursor-ring" id="sCursorRing"></div>
+<div class="s-toast-wrap" id="toastWrap"></div>
+
+<nav class="s-nav" style="z-index:300">
+  <a class="s-logo" href="../index.html">SPARR</a>
+  <div class="s-nav-links">
+    <a href="../index.html">Home</a>
+    <a href="profiles.html">Fighters</a>
+    <a href="messages.html" class="active">Zprávy</a>
+    <a href="my-profile.html">Můj Profil</a>
+  </div>
+  <div class="s-nav-right" id="navRight"></div>
+</nav>
+
+<div class="chat-layout">
+  <div class="chat-list">
+    <div class="chat-list-head">
+      <div class="chat-list-title">Zprávy</div>
+      <div class="chat-search-row"><span style="color:var(--muted)">🔍</span><input type="text" id="chatSearch" placeholder="Hledat konverzaci…" oninput="filterChats()"></div>
+    </div>
+    <button class="btn btn-ghost btn-sm new-chat-btn" onclick="openModal('newChatModal')">+ Nová konverzace</button>
+    <div class="chat-list-items" id="chatListItems"><div class="chat-empty"><div class="s-loader" style="margin:0 auto 12px"></div>Načítám…</div></div>
+  </div>
+  <div class="chat-area" id="chatArea">
+    <div class="chat-area-empty" id="chatEmpty">
+      <div class="ico">💬</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px">Vyber konverzaci</div>
+      <div style="font-size:13px">nebo začni novou</div>
+    </div>
+  </div>
+</div>
+
+<!-- New Chat Modal -->
+<div class="s-modal-overlay" id="newChatModal" onclick="if(event.target===this)closeModal('newChatModal')">
+  <div class="s-modal">
+    <div class="s-modal-head"><div class="s-modal-title">Nová zpráva</div><button class="s-modal-close" onclick="closeModal('newChatModal')">✕</button></div>
+    <div class="s-modal-body">
+      <div class="form-group"><label class="form-label">Hledat bojovníka</label><input type="text" class="form-input" id="newChatQ" placeholder="Jméno…" oninput="searchFighters()"></div>
+      <div id="newChatResults" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import {
+  auth, onAuthReady,
+  getProfile, getAllFighters,
+  sendMessage, listenMessages, getChats, markRead, getChatId,
+  initials, timeAgo
+} from '../js/sparr.js';
+
+emailjs.init("HAijP0Nkt2ktswUcA");
+
+// ── CURSOR ────────────────────────────────────────────────
+const cur=document.getElementById('sCursor'),ring=document.getElementById('sCursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.transform=`translate(${mx-6}px,${my-6}px)`;});
+(function a(){rx+=(mx-rx-18)*.12;ry+=(my-ry-18)*.12;ring.style.transform=`translate(${rx}px,${ry}px)`;requestAnimationFrame(a);})();
+
+window.showToast = function(msg,type='info'){
+  const w=document.getElementById('toastWrap'),icons={success:'✅',error:'❌',info:'ℹ️',warning:'⚠️'};
+  const t=document.createElement('div');t.className=`s-toast ${type}`;
+  t.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  w.appendChild(t);requestAnimationFrame(()=>t.classList.add('show'));
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),450);},4000);
+};
+window.openModal  = id=>{const m=document.getElementById(id);if(m){m.classList.add('open');document.body.style.overflow='hidden';}};
+window.closeModal = id=>{const m=document.getElementById(id);if(m){m.classList.remove('open');document.body.style.overflow='';}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.s-modal-overlay.open').forEach(m=>m.classList.remove('open'));});
+window.addEventListener('load',()=>{const pl=document.getElementById('sPageLoader');if(pl){pl.style.opacity='0';setTimeout(()=>pl.remove(),500);}});
+
+// ── STATE ─────────────────────────────────────────────────
+let _user=null, _profile=null, _chats=[], _activeChat=null, _unsub=null;
+
+onAuthReady(async(user,profile)=>{
+  if(!user){window.location.href='../index.html';return;}
+  _user=user; _profile=profile;
+  const right=document.getElementById('navRight');
+  right.innerHTML=`<a href="my-profile.html" class="nav-user-avatar" style="width:36px;height:36px;font-size:13px">${profile?.photoURL?`<img src="${profile.photoURL}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:initials(profile?.name||'?')}</a>`;
+  await loadChats();
+  // URL params
+  const p=new URLSearchParams(location.search);
+  if(p.get('uid')&&p.get('name')) openChat(p.get('uid'),decodeURIComponent(p.get('name')),null);
+});
+
+// ── CHAT LIST ─────────────────────────────────────────────
+async function loadChats(){
+  const items=document.getElementById('chatListItems');
+  try {
+    _chats=await getChats(_user.uid);
+    renderChatList(_chats);
+  } catch {
+    items.innerHTML='<div class="chat-empty">Žádné konverzace.</div>';
+  }
+}
+
+function renderChatList(chats){
+  const items=document.getElementById('chatListItems');
+  if(!chats.length){items.innerHTML='<div class="chat-empty">Žádné konverzace.<br>Začni novou!</div>';return;}
+  items.innerHTML=chats.map(c=>{
+    const otherUid=c.participants.find(u=>u!==_user.uid);
+    const otherName=c.participantNames?.[otherUid]||'Bojovník';
+    const unread=c[`unread_${_user.uid}`];
+    return `<div class="chat-item ${_activeChat?.uid===otherUid?'active':''}" onclick="openChat('${otherUid}','${otherName}','${c.id}')">
+      <div class="s-avatar s-avatar-md">${initials(otherName)}</div>
+      <div class="ci-info">
+        <div class="ci-name"><span>${otherName}</span><span class="ci-time">${c.lastMessageTs?timeAgo(c.lastMessageTs):''}</span></div>
+        <div class="ci-prev">${c.lastMessage||'Začněte konverzaci'}</div>
+      </div>
+      ${unread?'<div class="ci-unread"></div>':''}
+    </div>`;
+  }).join('');
+}
+
+window.filterChats=()=>{
+  const q=document.getElementById('chatSearch').value.toLowerCase();
+  renderChatList(q?_chats.filter(c=>{
+    const uid=c.participants.find(u=>u!==_user.uid);
+    return (c.participantNames?.[uid]||'').toLowerCase().includes(q);
+  }):_chats);
+};
+
+// ── OPEN CHAT ─────────────────────────────────────────────
+window.openChat=function(uid,name,chatId){
+  _activeChat={uid,name,chatId};
+  if(_unsub){_unsub();}
+  markRead(chatId||getChatId(_user.uid,uid),_user.uid);
+
+  document.querySelectorAll('.chat-item').forEach(el=>el.classList.remove('active'));
+
+  const area=document.getElementById('chatArea');
+  area.innerHTML=`
+    <div class="chat-head">
+      <div class="s-avatar s-avatar-md">${initials(name)}</div>
+      <div class="chat-head-info">
+        <div class="chat-head-name">${name}</div>
+        <div class="chat-head-status"><span class="status-dot online"></span>Online</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <a href="profile.html?uid=${uid}" class="btn btn-ghost btn-sm">Profil</a>
+      </div>
+    </div>
+    <div class="chat-msgs" id="chatMsgs"><div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)"><div class="s-loader"></div></div></div>
+    <div class="chat-input">
+      <div class="chat-input-row">
+        <textarea id="msgInput" placeholder="Napiš zprávu…" rows="1" oninput="autoResize(this)" onkeydown="msgKeydown(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()">➤</button>
+      </div>
+    </div>`;
+
+  _unsub = listenMessages(_user.uid, uid, msgs => renderMsgs(msgs, uid));
+  loadChats(); // refresh list order
+};
+
+function renderMsgs(msgs,otherUid){
+  const container=document.getElementById('chatMsgs');
+  if(!container)return;
+  if(!msgs.length){
+    container.innerHTML='<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">Žádné zprávy. Pozdrav! 👋</div>';
+    return;
+  }
+  let lastDate='';
+  container.innerHTML=msgs.map(m=>{
+    const mine=m.fromUid===_user.uid;
+    const d=new Date(m.ts);
+    const dateStr=d.toLocaleDateString('cs-CZ',{month:'short',day:'numeric'});
+    const timeStr=d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'});
+    let sep='';
+    if(dateStr!==lastDate){sep=`<div class="date-sep">${dateStr}</div>`;lastDate=dateStr;}
+    return `${sep}<div class="msg ${mine?'mine':'theirs'}">
+      ${!mine?`<div class="s-avatar s-avatar-sm">${initials(m.fromName)}</div>`:''}
+      <div>
+        <div class="msg-bubble">${escHtml(m.text)}</div>
+        <div class="msg-time">${timeStr}</div>
+      </div>
+    </div>`;
+  }).join('');
+  container.scrollTop=container.scrollHeight;
+}
+
+function escHtml(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');}
+
+// ── SEND MESSAGE ──────────────────────────────────────────
+window.sendMsg=async function(){
+  if(!_activeChat||!_user)return;
+  const input=document.getElementById('msgInput');
+  const text=input.value.trim(); if(!text)return;
+  const btn=document.getElementById('sendBtn'); btn.disabled=true;
+  input.value=''; input.style.height='';
+  try {
+    const tp=await getProfile(_activeChat.uid);
+    await sendMessage(_user.uid,_profile?.name||'Fighter',_activeChat.uid,_activeChat.name,tp?.email||'',text);
+    loadChats();
+  } catch { showToast('Odeslání selhalo.','error'); }
+  btn.disabled=false;
+};
+
+window.msgKeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();} };
+window.autoResize=el=>{ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; };
+
+// ── SEARCH FIGHTERS ───────────────────────────────────────
+let _searchTimer;
+window.searchFighters=()=>{
+  clearTimeout(_searchTimer);
+  const q=document.getElementById('newChatQ').value.trim().toLowerCase();
+  const res=document.getElementById('newChatResults');
+  if(q.length<2){res.innerHTML='';return;}
+  res.innerHTML='<div class="s-loader" style="margin:12px auto;display:block"></div>';
+  _searchTimer=setTimeout(async()=>{
+    try {
+      const all=await getAllFighters({limit:30});
+      const found=all.filter(f=>f.name?.toLowerCase().includes(q)&&f.uid!==_user.uid);
+      if(!found.length){res.innerHTML='<div style="color:var(--muted);font-size:13px">Nic nenalezeno.</div>';return;}
+      res.innerHTML=found.slice(0,8).map(f=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.03);border-radius:8px;cursor:none" onclick="openChat('${f.uid}','${f.name}',null);closeModal('newChatModal')">
+          <div class="s-avatar s-avatar-md">${f.photoURL?`<img src="${f.photoURL}" alt="">`:initials(f.name)}</div>
+          <div style="flex:1"><div style="font-weight:600;font-size:14px">${f.name}</div><div style="font-size:12px;color:var(--muted)">${f.sport} · ${f.city}</div></div>
+          <span class="btn btn-fire btn-sm" style="pointer-events:none">Napsat</span>
+        </div>`).join('');
+    } catch { res.innerHTML='<div style="color:var(--muted);font-size:13px">Nepodařilo se vyhledat.</div>'; }
+  },400);
+};
+</script>
+</body>
+</html>
